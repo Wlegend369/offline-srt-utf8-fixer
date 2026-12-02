@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline SRT &amp; VTT UTF-8 Fixer — Zero-Upload Local Subtitle Repair</title>
+  <meta
+    name="description"
+    content="Fix garbled SRT/VTT encodings (UTF-8 BOM, UTF-16, Windows-1252, GBK), overlapping or inverted timestamps, empty cues, and convert SRT/VTT 100% locally in your browser."
+  />
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --panel: #ffffff;
+      --ink: #111111;
+      --muted: #595954;
+      --line: #d7d4cc;
+      --strong-line: #111111;
+      --accent: #d92b2b;
+      --accent-hover: #b51f1f;
+      --ok: #127a46;
+      --ok-bg: #eef7f2;
+      --warn-bg: #fdf1f1;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: "Helvetica Neue", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 2px solid var(--strong-line);
+    }
+
+    .kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 3.6vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 660px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 5px 9px;
+      border: 1px solid var(--strong-line);
+      background: var(--panel);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .badge.ok {
+      border-color: var(--ok);
+      color: var(--ok);
+      background: var(--ok-bg);
+    }
+
+    .badge:hover.link {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(310px, 430px) minmax(0, 1fr);
+      gap: 22px;
+      margin-top: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--strong-line);
+      padding: 20px;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--strong-line);
+      background: #faf9f5;
+      padding: 28px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      background: var(--warn-bg);
+      border-color: var(--accent);
+    }
+
+    .dropzone-main {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .dropzone-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button,
+    .btn {
+      appearance: none;
+      border: 1px solid var(--strong-line);
+      background: var(--panel);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 9px 13px;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .field label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field select,
+    .field input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 8px 9px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .field select:focus,
+    .field input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--strong-line);
+    }
+
+    .paste-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .paste-box summary {
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 128px;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 12px;
+      resize: vertical;
+      background: #fbfbf9;
+      color: var(--ink);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 560px) {
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .metric {
+      background: var(--panel);
+      padding: 12px 13px;
+    }
+
+    .metric-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-value.alert {
+      color: var(--accent);
+    }
+
+    .metric-value.good {
+      color: var(--ok);
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      background: #faf9f5;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+
+    .status-strip.fixed {
+      border-color: var(--ok);
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .log-list {
+      list-style: none;
+      margin: 0 0 16px;
+      padding: 0;
+      max-height: 155px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      background: #fcfcfa;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .log-list li {
+      padding: 7px 10px;
+      border-bottom: 1px solid #eceae2;
+      display: flex;
+      gap: 10px;
+    }
+
+    .log-list li:last-child {
+      border-bottom: none;
+    }
+
+    .log-tag {
+      flex: 0 0 auto;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .preview {
+      width: 100%;
+      height: 290px;
+      margin: 0;
+      padding: 12px;
+      overflow: auto;
+      border: 1px solid var(--strong-line);
+      background: #141414;
+      color: #f3f2ec;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre;
+    }
+
+    .output-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--strong-line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .footer a {
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .footer a:hover {
+      color: var(--accent);
+    }
+
+    .mono {
+      font-family: var(--mono);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="kicker">01 / MIT Open-Source Subtitle Utility</div>
+        <h1>Offline SRT &amp; VTT UTF-8 Fixer</h1>
+        <p class="subtitle">
+          Fix UTF-8 BOM, UTF-16, Windows-1252, and GBK mojibake, repair overlapping or inverted
+          timestamps, purge empty blocks, and convert SRT &harr; VTT for Premiere Pro, CapCut,
+          DaVinci Resolve, and YouTube Studio.
+        </p>
+      </div>
+      <div class="badges">
+        <span class="badge ok">100% Local &middot; Zero Upload</span>
+        <a
+          class="badge link"
+          href="https://github.com/Wlegend369/offline-srt-utf8-fixer"
+          target="_blank"
+          rel="noopener"
+        >GitHub CLI &amp; Source &rarr;</a>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel" aria-label="Subtitle input and repair options">
+        <div class="panel-title">
+          <span>Input &amp; Parameters</span>
+          <span id="fileNameTag" class="mono">NO FILE LOADED</span>
+        </div>
+
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop SRT or VTT file here">
+          <div class="dropzone-main">Drop .srt or .vtt file here</div>
+          <div class="dropzone-sub">or click to browse &middot; processed in local memory only</div>
+          <input id="fileInput" type="file" accept=".srt,.vtt,.txt" hidden />
+        </div>
+
+        <div class="row-actions">
+          <button type="button" id="sampleBtn">Load Broken Sample (.srt)</button>
+          <button type="button" id="clearBtn" disabled>Reset</button>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="formatSelect">Output Format</label>
+            <select id="formatSelect">
+              <option value="auto">Auto (keep input)</option>
+              <option value="srt">SubRip (.srt)</option>
+              <option value="vtt">WebVTT (.vtt)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="encodingSelect">Input Encoding</label>
+            <select id="encodingSelect">
+              <option value="auto">Auto-detect</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="windows-1252">Windows-1252</option>
+              <option value="gbk">GBK (Simplified Chinese)</option>
+              <option value="utf-16le">UTF-16 LE</option>
+              <option value="utf-16be">UTF-16 BE</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="minDurationInput">Min Duration (ms)</label>
+            <input id="minDurationInput" type="number" min="1" max="60000" value="1000" />
+          </div>
+          <div class="field">
+            <label for="gapMsInput">Overlap Gap (ms)</label>
+            <input id="gapMsInput" type="number" min="0" max="5000" value="1" />
+          </div>
+        </div>
+
+        <details class="paste-box">
+          <summary>Or paste raw subtitle text</summary>
+          <textarea
+            id="pasteInput"
+            placeholder="1&#10;00:00:01,000 --> 00:00:04,500&#10;Paste broken SRT or WebVTT cues here..."
+          ></textarea>
+          <div class="row-actions">
+            <button type="button" id="runPasteBtn">Fix Pasted Text</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel" aria-label="Diagnostic summary and repaired subtitle output">
+        <div class="panel-title">
+          <span>Diagnostics &amp; Clean UTF-8 Output</span>
+          <span id="formatTag" class="mono">UTF-8 (NO BOM)</span>
+        </div>
+
+        <div id="statusStrip" class="status-strip">
+          <span>Drop a subtitle file or click "Load Broken Sample" to inspect repairs.</span>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">Detected Encoding</div>
+            <div id="mEncoding" class="metric-value">&mdash;</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">BOM Stripped</div>
+            <div id="mBom" class="metric-value">&mdash;</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Cues Written / Read</div>
+            <div id="mCues" class="metric-value">&mdash;</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Overlaps Fixed</div>
+            <div id="mOverlaps" class="metric-value">&mdash;</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Inverted Fixed</div>
+            <div id="mInverted" class="metric-value">&mdash;</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Empty / Renumbered</div>
+            <div id="mCleaned" class="metric-value">&mdash;</div>
+          </div>
+        </div>
+
+        <ul id="issueList" class="log-list" aria-label="Repair log">
+          <li><span class="log-tag">READY</span><span>No issues analyzed yet.</span></li>
+        </ul>
+
+        <pre id="preview" class="preview">// Repaired UTF-8 (no BOM) subtitle output will appear here.</pre>
+
+        <div class="output-actions">
+          <button type="button" id="downloadBtn" class="primary" disabled>Download Fixed File</button>
+          <button type="button" id="copyBtn" disabled>Copy Output</button>
+          <button type="button" id="jsonBtn" disabled>Download JSON Report</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>
+        MIT License &middot; Pure browser JavaScript &middot; Zero network upload &middot;
+        CLI: <span class="mono">python -X utf8 -B srt_fixer.py broken.srt</span>
+      </div>
+      <div>
+        Looking for 100% offline CPU speech-to-subtitle + burn-in without subscriptions?
+        <a href="https://clipsub-global.pages.dev" target="_blank" rel="noopener">ClipSub Global &rarr;</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TIMESTAMP_ARROW_RE =
+        /^\s*(-?\d{1,3}:\d{1,2}(?::\d{1,2})?(?:[.,]\d{1,6})?)\s*-->\s*(-?\d{1,3}:\d{1,2}(?::\d{1,2})?(?:[.,]\d{1,6})?)(?:\s+(.*))?$/;
+      const TIME_PART_RE = /^(-)?(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,6}))?$/;
+      const INT_RE = /^\d+$/;
+
+      const state = {
+        rawBytes: null,
+        fileName: "",
+        fixedText: "",
+        report: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const dropzone = $("dropzone");
+      const fileInput = $("fileInput");
+      const formatSelect = $("formatSelect");
+      const encodingSelect = $("encodingSelect");
+      const minDurationInput = $("minDurationInput");
+      const gapMsInput = $("gapMsInput");
+      const pasteInput = $("pasteInput");
+      const downloadBtn = $("downloadBtn");
+      const copyBtn = $("copyBtn");
+      const jsonBtn = $("jsonBtn");
+      const clearBtn = $("clearBtn");
+
+      function tryDecode(bytes, encoding, fatal = true) {
+        try {
+          return new TextDecoder(encoding, { fatal }).decode(bytes);
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      function detectUtf16NoBom(bytes) {
+        const len = Math.min(bytes.length, 4096);
+        if (len < 4 || bytes.length % 2 !== 0) return null;
+        let evenZero = 0;
+        let oddZero = 0;
+        const pairs = Math.floor(len / 2);
+        for (let i = 0; i < pairs * 2; i += 2) {
+          if (bytes[i] === 0) evenZero++;
+          if (bytes[i + 1] === 0) oddZero++;
+        }
+        if (oddZero / pairs >= 0.3 && evenZero / pairs < 0.05) {
+          const text = tryDecode(bytes, "utf-16le", true);
+          if (text !== null) return { text, encoding: "utf-16-le" };
+        }
+        if (evenZero / pairs >= 0.3 && oddZero / pairs < 0.05) {
+          const text = tryDecode(bytes, "utf-16be", true);
+          if (text !== null) return { text, encoding: "utf-16-be" };
+        }
+        return null;
+      }
+
+      function scoreGbkVsCp1252(bytes) {
+        const gbkText = tryDecode(bytes, "gbk", true);
+        if (gbkText === null) return "windows-1252";
+
+        let gb2312Pairs = 0;
+        let asciiSwallowed = 0;
+        let i = 0;
+        while (i < bytes.length) {
+          const b1 = bytes[i];
+          if (b1 < 0x80) {
+            i++;
+            continue;
+          }
+          if (i + 1 < bytes.length) {
+            const b2 = bytes[i + 1];
+            if (b1 >= 0xa1 && b1 <= 0xf7 && b2 >= 0xa1 && b2 <= 0xfe) {
+              gb2312Pairs++;
+            } else if (b2 <= 0x7e) {
+              asciiSwallowed++;
+            }
+            i += 2;
+          } else {
+            i++;
+          }
+        }
+        if (gb2312Pairs > 0 && (asciiSwallowed === 0 || gb2312Pairs >= asciiSwallowed * 2)) {
+          return "gbk";
+        }
+        return "windows-1252";
+      }
+
+      function decodeBytes(bytes, overrideEnc) {
+        if (overrideEnc && overrideEnc !== "auto") {
+          let slice = bytes;
+          let bomStripped = false;
+          if (
+            overrideEnc === "utf-8" &&
+            bytes.length >= 3 &&
+            bytes[0] === 0xef &&
+            bytes[1] === 0xbb &&
+            bytes[2] === 0xbf
+          ) {
+            slice = bytes.subarray(3);
+            bomStripped = true;
+          }
+          const decoded = tryDecode(slice, overrideEnc, false) ?? "";
+          return { text: decoded, encoding: bomStripped ? "utf-8-sig" : overrideEnc, bomStripped };
+        }
+
+        if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+          const text = tryDecode(bytes.subarray(3), "utf-8", false) ?? "";
+          return { text, encoding: "utf-8-sig", bomStripped: true };
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+          const text = tryDecode(bytes.subarray(2), "utf-16le", false) ?? "";
+          return { text, encoding: "utf-16-le-bom", bomStripped: true };
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+          const text = tryDecode(bytes.subarray(2), "utf-16be", false) ?? "";
+          return { text, encoding: "utf-16-be-bom", bomStripped: true };
+        }
+
+        const utf16Guess = detectUtf16NoBom(bytes);
+        if (utf16Guess) {
+          return { text: utf16Guess.text, encoding: utf16Guess.encoding, bomStripped: false };
+        }
+
+        const strictUtf8 = tryDecode(bytes, "utf-8", true);
+        if (strictUtf8 !== null) {
+          return { text: strictUtf8, encoding: "utf-8", bomStripped: false };
+        }
+
+        const best = scoreGbkVsCp1252(bytes);
+        const decoded = tryDecode(bytes, best, false) ?? "";
+        return { text: decoded, encoding: best === "windows-1252" ? "cp1252" : best, bomStripped: false };
+      }
+
+      function parseTimestampMs(token) {
+        const m = TIME_PART_RE.exec(token.trim());
+        if (!m) return { ms: 0, neg: false };
+        const neg = Boolean(m[1]);
+        const h = m[2] !== undefined ? parseInt(m[2], 10) : 0;
+        const min = parseInt(m[3], 10);
+        const sec = parseInt(m[4], 10);
+        const msRaw = m[5] || "0";
+        const msVal =
+          msRaw.length < 3 ? parseInt(msRaw.padEnd(3, "0"), 10) : parseInt(msRaw.slice(0, 3), 10);
+        const total = ((h * 3600 + min * 60 + sec) * 1000) + msVal;
+        return { ms: neg ? -total : total, neg };
+      }
+
+      function formatTimestampMs(ms, fmt) {
+        const clamped = Math.max(0, Math.floor(ms));
+        const h = Math.floor(clamped / 3600000);
+        const rem1 = clamped % 3600000;
+        const m = Math.floor(rem1 / 60000);
+        const rem2 = rem1 % 60000;
+        const s = Math.floor(rem2 / 1000);
+        const mil = rem2 % 1000;
+        const sep = fmt === "vtt" ? "." : ",";
+        const pad2 = (n) => String(n).padStart(2, "0");
+        const pad3 = (n) => String(n).padStart(3, "0");
+        return `${pad2(h)}:${pad2(m)}:${pad2(s)}${sep}${pad3(mil)}`;
+      }
+
+      function splitGluedCues(lines) {
+        const tsIndices = [];
+        lines.forEach((ln, idx) => {
+          if (TIMESTAMP_ARROW_RE.test(ln)) tsIndices.push(idx);
+        });
+        if (tsIndices.length <= 1) return [lines];
+        const parts = [];
+        let start = 0;
+        for (let k = 1; k < tsIndices.length; k++) {
+          const tsIdx = tsIndices[k];
+          let splitAt = tsIdx;
+          if (tsIdx - 1 > start && INT_RE.test(lines[tsIdx - 1].trim())) {
+            splitAt = tsIdx - 1;
+          }
+          parts.push(lines.slice(start, splitAt));
+          start = splitAt;
+        }
+        parts.push(lines.slice(start));
+        return parts;
+      }
+
+      function fixSubtitles(rawBytes, fileName, opts) {
+        const minDurationMs = Math.max(1, Number(opts.minDurationMs) || 1000);
+        const gapMs = Math.max(0, Number(opts.gapMs) || 0);
+        const decoded = decodeBytes(rawBytes, opts.encoding || "auto");
+        let text = decoded.text;
+
+        const inlineBomMatches = text.match(/\ufeff/g);
+        const inlineBomRemoved = inlineBomMatches ? inlineBomMatches.length : 0;
+        if (inlineBomRemoved > 0) text = text.replace(/\ufeff/g, "");
+
+        const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+        const inputFormat =
+          normalized.trimStart().startsWith("WEBVTT") || fileName.toLowerCase().endsWith(".vtt")
+            ? "vtt"
+            : "srt";
+        const targetFormat =
+          opts.outputFormat === "srt" || opts.outputFormat === "vtt" ? opts.outputFormat : inputFormat;
+
+        const rawBlocks = normalized.trim() ? normalized.trim().split(/\n[ \t]*\n+/) : [];
+        const parsedCues = [];
+        let negClamped = 0;
+        let parseOrder = 0;
+
+        for (const block of rawBlocks) {
+          const lines = block.split("\n").map((l) => l.replace(/\s+$/, ""));
+          const firstNonEmpty = lines.find((l) => l.trim().length > 0)?.trim() || "";
+          if (!firstNonEmpty) continue;
+          if (firstNonEmpty.startsWith("WEBVTT")) continue;
+          if (
+            inputFormat === "vtt" &&
+            (firstNonEmpty.startsWith("NOTE") ||
+              firstNonEmpty === "STYLE" ||
+              firstNonEmpty.startsWith("STYLE ") ||
+              firstNonEmpty === "REGION" ||
+              firstNonEmpty.startsWith("REGION "))
+          ) {
+            continue;
+          }
+
+          for (const sub of splitGluedCues(lines)) {
+            let tsIdx = -1;
+            let tsMatch = null;
+            for (let i = 0; i < sub.length; i++) {
+              const m = TIMESTAMP_ARROW_RE.exec(sub[i]);
+              if (m) {
+                tsIdx = i;
+                tsMatch = m;
+                break;
+              }
+            }
+            if (tsIdx === -1 || !tsMatch) continue;
+
+            const origIndex = tsIdx > 0 && sub[tsIdx - 1].trim() ? sub[tsIdx - 1].trim() : null;
+            const sParsed = parseTimestampMs(tsMatch[1]);
+            const eParsed = parseTimestampMs(tsMatch[2]);
+            let startMs = sParsed.ms;
+            let endMs = eParsed.ms;
+            if (sParsed.neg || startMs < 0) {
+              startMs = 0;
+              negClamped++;
+            }
+            if (eParsed.neg || endMs < 0) {
+              endMs = 0;
+              negClamped++;
+            }
+            const settings = (tsMatch[3] || "").trim();
+            const body = sub.slice(tsIdx + 1);
+            while (body.length && !body[0].trim()) body.shift();
+            while (body.length && !body[body.length - 1].trim()) body.pop();
+
+            parseOrder++;
+            parsedCues.push({
+              startMs,
+              endMs,
+              lines: body,
+              originalIndex: origIndex,
+              settings,
+              parseOrder,
+            });
+          }
+        }
+
+        const issues = [];
+        const kept = [];
+        let emptyRemoved = 0;
+
+        for (const cue of parsedCues) {
+          if (!cue.lines.some((l) => l.trim().length > 0)) {
+            emptyRemoved++;
+            issues.push({
+              cue: cue.parseOrder,
+              issue_type: "empty_cue_removed",
+              detail: `Removed empty cue at ${formatTimestampMs(cue.startMs, targetFormat)}`,
+            });
+            continue;
+          }
+          kept.push(cue);
+        }
+
+        let outOfOrder = 0;
+        for (let i = 1; i < kept.length; i++) {
+          if (kept[i].startMs < kept[i - 1].startMs) outOfOrder++;
+        }
+        if (outOfOrder > 0) {
+          kept.sort((a, b) => a.startMs - b.startMs || a.parseOrder - b.parseOrder);
+          issues.push({
+            cue: 0,
+            issue_type: "cues_sorted",
+            detail: `Sorted ${outOfOrder} out-of-order cue transition(s) by start time`,
+          });
+        }
+
+        let invertedFixed = 0;
+        for (let i = 0; i < kept.length; i++) {
+          const cue = kept[i];
+          if (cue.endMs <= cue.startMs) {
+            const oldEnd = cue.endMs;
+            let proposed = cue.startMs + minDurationMs;
+            if (i + 1 < kept.length) {
+              const nextStart = kept[i + 1].startMs;
+              if (nextStart > cue.startMs + gapMs) {
+                proposed = Math.min(proposed, nextStart - gapMs);
+              } else if (nextStart > cue.startMs) {
+                proposed = Math.min(proposed, nextStart);
+              }
+            }
+            cue.endMs = Math.max(cue.startMs + 1, proposed);
+            invertedFixed++;
+            issues.push({
+              cue: i + 1,
+              issue_type: "inverted_duration_fixed",
+              detail: `Repaired duration ${formatTimestampMs(cue.startMs, targetFormat)} --> ${formatTimestampMs(oldEnd, targetFormat)} to ${formatTimestampMs(cue.endMs, targetFormat)}`,
+            });
+          }
+        }
+
+        let overlapsFixed = 0;
+        for (let i = 1; i < kept.length; i++) {
+          const prev = kept[i - 1];
+          const curr = kept[i];
+          if (curr.startMs < prev.endMs + gapMs) {
+            const oldPrevEnd = prev.endMs;
+            const candidate = curr.startMs - gapMs;
+            if (candidate > prev.startMs) {
+              prev.endMs = candidate;
+              issues.push({
+                cue: i + 1,
+                issue_type: "overlap_fixed",
+                detail: `Truncated cue #${i} end from ${formatTimestampMs(oldPrevEnd, targetFormat)} to ${formatTimestampMs(prev.endMs, targetFormat)}`,
+              });
+            } else {
+              const span = Math.max(curr.endMs - prev.startMs, minDurationMs);
+              const half = Math.max(1, Math.min(prev.endMs - prev.startMs, Math.floor(span / 2)));
+              prev.endMs = prev.startMs + half;
+              curr.startMs = prev.endMs + gapMs;
+              if (curr.endMs <= curr.startMs) {
+                curr.endMs = curr.startMs + Math.max(1, Math.floor(minDurationMs / 2));
+              }
+              issues.push({
+                cue: i + 1,
+                issue_type: "overlap_fixed",
+                detail: `Split same-start overlap between cue #${i} and #${i + 1}`,
+              });
+            }
+            overlapsFixed++;
+          }
+        }
+
+        let renumbered = 0;
+        const blocksOut = kept.map((cue, idx) => {
+          const num = String(idx + 1);
+          if (targetFormat === "srt" && cue.originalIndex !== num) renumbered++;
+          else if (targetFormat === "vtt" && cue.originalIndex !== null && cue.originalIndex !== num) {
+            renumbered++;
+          }
+          const s = formatTimestampMs(cue.startMs, targetFormat);
+          const e = formatTimestampMs(cue.endMs, targetFormat);
+          if (targetFormat === "vtt") {
+            const ts = `${s} --> ${e}${cue.settings ? " " + cue.settings : ""}`;
+            return [ts, ...cue.lines].join("\n");
+          }
+          return [num, `${s} --> ${e}`, ...cue.lines].join("\n");
+        });
+
+        const fixedText =
+          targetFormat === "vtt"
+            ? `WEBVTT\n\n${blocksOut.join("\n\n")}${blocksOut.length ? "\n" : ""}`
+            : `${blocksOut.join("\n\n")}${blocksOut.length ? "\n" : ""}`;
+
+        const report = {
+          tool: "offline-srt-utf8-fixer",
+          version: "1.0.0",
+          input_path: fileName || "pasted.srt",
+          input_format: inputFormat,
+          output_format: targetFormat,
+          encoding_detected: decoded.encoding,
+          output_encoding: "utf-8",
+          bom_stripped: decoded.bomStripped,
+          inline_bom_removed: inlineBomRemoved,
+          cues_read: parsedCues.length,
+          cues_written: kept.length,
+          empty_cues_removed: emptyRemoved,
+          negative_timestamps_clamped: negClamped,
+          inverted_durations_fixed: invertedFixed,
+          out_of_order_cues_sorted: outOfOrder,
+          overlaps_fixed: overlapsFixed,
+          cues_renumbered: renumbered,
+          format_converted: targetFormat !== inputFormat,
+          issues,
+        };
+
+        return { fixedText, report };
+      }
+
+      function renderResult() {
+        if (!state.rawBytes) return;
+        const { fixedText, report } = fixSubtitles(state.rawBytes, state.fileName, {
+          outputFormat: formatSelect.value,
+          encoding: encodingSelect.value,
+          minDurationMs: minDurationInput.value,
+          gapMs: gapMsInput.value,
+        });
+        state.fixedText = fixedText;
+        state.report = report;
+
+        $("fileNameTag").textContent = state.fileName || "PASTED.SRT";
+        $("formatTag").textContent = `${report.input_format.toUpperCase()} -> ${report.output_format.toUpperCase()} · UTF-8`;
+        $("mEncoding").textContent = report.encoding_detected;
+        $("mEncoding").className =
+          "metric-value " + (report.encoding_detected !== "utf-8" ? "alert" : "good");
+        $("mBom").textContent = report.bom_stripped ? "YES" : "NO";
+        $("mBom").className = "metric-value " + (report.bom_stripped ? "alert" : "good");
+        $("mCues").textContent = `${report.cues_written} / ${report.cues_read}`;
+        $("mOverlaps").textContent = String(report.overlaps_fixed);
+        $("mOverlaps").className = "metric-value " + (report.overlaps_fixed > 0 ? "alert" : "good");
+        $("mInverted").textContent = String(report.inverted_durations_fixed);
+        $("mInverted").className =
+          "metric-value " + (report.inverted_durations_fixed > 0 ? "alert" : "good");
+        $("mCleaned").textContent = `${report.empty_cues_removed} / ${report.cues_renumbered}`;
+
+        const totalRepairs =
+          (report.bom_stripped ? 1 : 0) +
+          (report.encoding_detected !== "utf-8" ? 1 : 0) +
+          report.overlaps_fixed +
+          report.inverted_durations_fixed +
+          report.empty_cues_removed +
+          report.out_of_order_cues_sorted +
+          report.cues_renumbered +
+          (report.format_converted ? 1 : 0);
+
+        const strip = $("statusStrip");
+        strip.className = "status-strip fixed";
+        strip.innerHTML = `<span><strong>${totalRepairs > 0 ? "REPAIRED" : "ALREADY CLEAN"}</strong> &middot; Output ready as pure UTF-8 (no BOM) ${report.output_format.toUpperCase()}</span><span>${report.cues_written} cue(s)</span>`;
+
+        const list = $("issueList");
+        list.innerHTML = "";
+        if (report.bom_stripped || report.encoding_detected !== "utf-8") {
+          const li = document.createElement("li");
+          li.innerHTML = `<span class="log-tag">ENCODING</span><span>Decoded ${report.encoding_detected} -> UTF-8 (BOM stripped: ${report.bom_stripped ? "yes" : "no"})</span>`;
+          list.appendChild(li);
+        }
+        if (report.issues.length === 0 && !report.bom_stripped && report.encoding_detected === "utf-8") {
+          const li = document.createElement("li");
+          li.innerHTML = `<span class="log-tag" style="color:var(--ok)">CLEAN</span><span>No timeline or encoding defects found.</span>`;
+          list.appendChild(li);
+        } else {
+          for (const item of report.issues) {
+            const li = document.createElement("li");
+            const label = item.cue ? `CUE #${item.cue}` : "GLOBAL";
+            li.innerHTML = `<span class="log-tag">${label}</span><span></span>`;
+            li.lastChild.textContent = item.detail;
+            list.appendChild(li);
+          }
+        }
+
+        $("preview").textContent = fixedText || "// Empty subtitle output.";
+        downloadBtn.disabled = false;
+        copyBtn.disabled = false;
+        jsonBtn.disabled = false;
+        clearBtn.disabled = false;
+      }
+
+      function loadFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.rawBytes = new Uint8Array(ev.target.result);
+          state.fileName = file.name;
+          renderResult();
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function buildBrokenSampleBytes() {
+        // Real raw Windows-1252 bytes with smart apostrophe (0x92), accented é (0xE9), em-dash (0x97),
+        // overlapping timestamps, inverted duration, empty cue, and broken numbering.
+        const lines = [
+          "10\r\n00:00:01,000 --> 00:00:05,200\r\nIt\x92s a caf\xe9 \x97 r\xe9sum\xe9 import test for Premiere & CapCut.\r\n\r\n",
+          "11\r\n00:00:04,000 --> 00:00:06,000\r\n   \r\n\r\n",
+          "42\r\n00:00:04,500 --> 00:00:02,000\r\nInverted end timestamp & overlaps cue #1!\r\n\r\n",
+          "43\r\n00:00:06,200 --> 00:00:09,000\r\nClean final cue ready for YouTube Studio.\r\n",
+        ].join("");
+        const out = new Uint8Array(lines.length);
+        for (let i = 0; i < lines.length; i++) {
+          out[i] = lines.charCodeAt(i) & 0xff;
+        }
+        return out;
+      }
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      fileInput.addEventListener("change", (e) => loadFile(e.target.files[0]));
+
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      $("sampleBtn").addEventListener("click", () => {
+        encodingSelect.value = "auto";
+        state.rawBytes = buildBrokenSampleBytes();
+        state.fileName = "broken-win1252-sample.srt";
+        renderResult();
+      });
+
+      $("runPasteBtn").addEventListener("click", () => {
+        const text = pasteInput.value;
+        if (!text.trim()) return;
+        state.rawBytes = new TextEncoder().encode(text);
+        state.fileName = text.trimStart().startsWith("WEBVTT") ? "pasted.vtt" : "pasted.srt";
+        renderResult();
+      });
+
+      clearBtn.addEventListener("click", () => {
+        state.rawBytes = null;
+        state.fileName = "";
+        state.fixedText = "";
+        state.report = null;
+        fileInput.value = "";
+        pasteInput.value = "";
+        $("fileNameTag").textContent = "NO FILE LOADED";
+        $("formatTag").textContent = "UTF-8 (NO BOM)";
+        $("mEncoding").textContent = "—";
+        $("mEncoding").className = "metric-value";
+        $("mBom").textContent = "—";
+        $("mBom").className = "metric-value";
+        $("mCues").textContent = "—";
+        $("mOverlaps").textContent = "—";
+        $("mOverlaps").className = "metric-value";
+        $("mInverted").textContent = "—";
+        $("mInverted").className = "metric-value";
+        $("mCleaned").textContent = "—";
+        $("statusStrip").className = "status-strip";
+        $("statusStrip").textContent =
+          'Drop a subtitle file or click "Load Broken Sample" to inspect repairs.';
+        $("issueList").innerHTML =
+          '<li><span class="log-tag">READY</span><span>No issues analyzed yet.</span></li>';
+        $("preview").textContent = "// Repaired UTF-8 (no BOM) subtitle output will appear here.";
+        downloadBtn.disabled = true;
+        copyBtn.disabled = true;
+        jsonBtn.disabled = true;
+        clearBtn.disabled = true;
+      });
+
+      [formatSelect, encodingSelect, minDurationInput, gapMsInput].forEach((el) => {
+        el.addEventListener("change", () => {
+          if (state.rawBytes) renderResult();
+        });
+      });
+
+      downloadBtn.addEventListener("click", () => {
+        if (!state.report) return;
+        const ext = state.report.output_format === "vtt" ? ".vtt" : ".srt";
+        const base = (state.fileName || "subtitles").replace(/\.(srt|vtt|txt)$/i, "");
+        const blob = new Blob([new TextEncoder().encode(state.fixedText)], {
+          type: "text/plain;charset=utf-8",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${base}.fixed${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        if (!state.fixedText) return;
+        try {
+          await navigator.clipboard.writeText(state.fixedText);
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => (copyBtn.textContent = "Copy Output"), 1400);
+        } catch (_err) {
+          copyBtn.textContent = "Copy Failed";
+          setTimeout(() => (copyBtn.textContent = "Copy Output"), 1400);
+        }
+      });
+
+      jsonBtn.addEventListener("click", () => {
+        if (!state.report) return;
+        const blob = new Blob([JSON.stringify(state.report, null, 2) + "\n"], {
+          type: "application/json;charset=utf-8",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "srt-fix-report.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    })();
+  </script>
+</body>
+</html>
