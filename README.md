@@ -10,6 +10,7 @@ Zero-dependency Python CLI + single-file local browser tool that repairs broken 
 - **Browser Tool (Zero Upload):** https://wlegend369.github.io/offline-srt-utf8-fixer/
 - **CLI:** Pure Python 3 standard library (`0` third-party packages)
 - **Full Offline Speech-to-Subtitle Desktop App (Windows):** [Get ClipSub Global on Microsoft Store](https://apps.microsoft.com/detail/9N0BL2K4B68S) (`Free Download · 3 Full Trials · Official Signed Windows App`)
+- **Winget One-Line Install (Official Windows Store source):** `winget install 9N0BL2K4B68S -s msstore`
 
 ---
 
@@ -133,4 +134,4 @@ MIT License. See [LICENSE](LICENSE).
 
 ---
 
-Looking for 100% offline CPU speech-to-subtitle + LGPL burn-in without subscriptions? Download [ClipSub Global on Microsoft Store](https://apps.microsoft.com/detail/9N0BL2K4B68S) (Free Download · 3 Full Trials · Official Signed Windows App) or visit [clipsub-global.pages.dev](https://clipsub-global.pages.dev).
+Looking for 100% offline CPU speech-to-subtitle + LGPL burn-in without subscriptions? Download [ClipSub Global on Microsoft Store](https://apps.microsoft.com/detail/9N0BL2K4B68S) (Free Download · 3 Full Trials · Official Signed Windows App), install directly from the official Windows Store source via `winget install 9N0BL2K4B68S -s msstore`, or visit [clipsub-global.pages.dev](https://clipsub-global.pages.dev).

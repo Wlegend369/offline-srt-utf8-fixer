@@ -172,6 +172,50 @@
       color: #ffffff;
     }
 
+    .companion-cli {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: #141414;
+      color: #f3f2ec;
+      border: 1px solid var(--strong-line);
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .companion-cli-tag {
+      color: #6ee7b7;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .companion-cli code {
+      color: #f3f2ec;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      user-select: all;
+    }
+
+    .companion-copy-btn {
+      margin-left: auto;
+      padding: 3px 8px;
+      font-size: 10.5px;
+      border: 1px solid #444444;
+      background: #242424;
+      color: #f3f2ec;
+    }
+
+    .companion-copy-btn:hover:not(:disabled) {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #ffffff;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: minmax(310px, 430px) minmax(0, 1fr);
@@ -628,6 +672,11 @@
           <div class="companion-copy">
             <strong>Official Signed Windows App &middot; 3 Full Trials</strong>
             Need 100% offline CPU speech-to-subtitle + LGPL burn-in from raw video/audio?
+            <div class="companion-cli">
+              <span class="companion-cli-tag">WIN CLI (MSSTORE)</span>
+              <code id="wingetCmd">winget install 9N0BL2K4B68S -s msstore</code>
+              <button type="button" id="copyWingetBtn" class="companion-copy-btn">Copy</button>
+            </div>
           </div>
           <a
             class="companion-btn"
@@ -661,6 +710,39 @@
       </div>
     </footer>
   </div>
+
+  <script>
+    (() => {
+      const btn = document.getElementById("copyWingetBtn");
+      if (!btn) return;
+      const cmd = "winget install 9N0BL2K4B68S -s msstore";
+      btn.addEventListener("click", () => {
+        const done = () => {
+          btn.textContent = "Copied";
+          window.setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(cmd).then(done, () => {
+            const ta = document.createElement("textarea");
+            ta.value = cmd;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (_e) {}
+            document.body.removeChild(ta);
+            done();
+          });
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = cmd;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (_e) {}
+          document.body.removeChild(ta);
+          done();
+        }
+      });
+    })();
+  </script>
 
   <script>
     (() => {
