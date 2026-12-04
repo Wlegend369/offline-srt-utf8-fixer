@@ -3,11 +3,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-111111.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B%20stdlib%20only-111111.svg)](srt_fixer.py)
 [![Offline Web Tool](https://img.shields.io/badge/Web%20Tool-Zero%20Upload%20Live-D92B2B.svg)](https://wlegend369.github.io/offline-srt-utf8-fixer/)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-ClipSub%20Global%20Official-059669.svg)](https://apps.microsoft.com/detail/9N0BL2K4B68S)
 
 Zero-dependency Python CLI + single-file local browser tool that repairs broken `.srt` and `.vtt` subtitle files so they import cleanly into **Adobe Premiere Pro, CapCut, DaVinci Resolve, YouTube Studio, and FFmpeg**.
 
 - **Browser Tool (Zero Upload):** https://wlegend369.github.io/offline-srt-utf8-fixer/
 - **CLI:** Pure Python 3 standard library (`0` third-party packages)
+- **Full Offline Speech-to-Subtitle Desktop App (Windows):** [Get ClipSub Global on Microsoft Store](https://apps.microsoft.com/detail/9N0BL2K4B68S) (`Free Download · 3 Full Trials · Official Signed Windows App`)
 
 ---
 
@@ -131,4 +133,4 @@ MIT License. See [LICENSE](LICENSE).
 
 ---
 
-Looking for 100% offline CPU speech-to-subtitle + burn-in without subscriptions? Check out [ClipSub Global](https://clipsub-global.pages.dev).
+Looking for 100% offline CPU speech-to-subtitle + LGPL burn-in without subscriptions? Download [ClipSub Global on Microsoft Store](https://apps.microsoft.com/detail/9N0BL2K4B68S) (Free Download · 3 Full Trials · Official Signed Windows App) or visit [clipsub-global.pages.dev](https://clipsub-global.pages.dev).

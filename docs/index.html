@@ -111,6 +111,67 @@
       color: #ffffff;
     }
 
+    .badge.msstore {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .badge.msstore:hover {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #ffffff;
+    }
+
+    .companion-strip {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border: 1px solid var(--strong-line);
+      background: #faf9f5;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .companion-copy {
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .companion-copy strong {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ok);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .companion-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--ink);
+      color: #ffffff;
+      border: 1px solid var(--ink);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .companion-btn:hover {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #ffffff;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: minmax(310px, 430px) minmax(0, 1fr);
@@ -439,10 +500,17 @@
       <div class="badges">
         <span class="badge ok">100% Local &middot; Zero Upload</span>
         <a
+          class="badge link msstore"
+          href="https://apps.microsoft.com/detail/9N0BL2K4B68S"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-store-id="9N0BL2K4B68S"
+        >Microsoft Store: ClipSub Global &rarr;</a>
+        <a
           class="badge link"
           href="https://github.com/Wlegend369/offline-srt-utf8-fixer"
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
         >GitHub CLI &amp; Source &rarr;</a>
       </div>
     </header>
@@ -555,6 +623,28 @@
           <button type="button" id="copyBtn" disabled>Copy Output</button>
           <button type="button" id="jsonBtn" disabled>Download JSON Report</button>
         </div>
+
+        <div class="companion-strip" aria-label="Offline Windows speech-to-subtitle companion app">
+          <div class="companion-copy">
+            <strong>Official Signed Windows App &middot; 3 Full Trials</strong>
+            Need 100% offline CPU speech-to-subtitle + LGPL burn-in from raw video/audio?
+          </div>
+          <a
+            class="companion-btn"
+            href="https://apps.microsoft.com/detail/9N0BL2K4B68S"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-store-id="9N0BL2K4B68S"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="9" height="9" fill="#f25022" />
+              <rect x="13" y="2" width="9" height="9" fill="#7fba00" />
+              <rect x="2" y="13" width="9" height="9" fill="#00a4ef" />
+              <rect x="13" y="13" width="9" height="9" fill="#ffb900" />
+            </svg>
+            <span>Microsoft Store &middot; Free Download &rarr;</span>
+          </a>
+        </div>
       </section>
     </main>
 
@@ -564,8 +654,10 @@
         CLI: <span class="mono">python -X utf8 -B srt_fixer.py broken.srt</span>
       </div>
       <div>
-        Looking for 100% offline CPU speech-to-subtitle + burn-in without subscriptions?
-        <a href="https://clipsub-global.pages.dev" target="_blank" rel="noopener">ClipSub Global &rarr;</a>
+        Offline CPU speech-to-subtitle + LGPL burn-in:
+        <a href="https://apps.microsoft.com/detail/9N0BL2K4B68S" target="_blank" rel="noopener noreferrer">Microsoft Store (9N0BL2K4B68S)</a>
+        &middot;
+        <a href="https://clipsub-global.pages.dev" target="_blank" rel="noopener noreferrer">ClipSub Global &rarr;</a>
       </div>
     </footer>
   </div>
